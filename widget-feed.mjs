@@ -1,4 +1,5 @@
 import {scan} from './monitor.mjs'
+import {latestAlert} from './comparison.mjs'
 import {startCollector} from './claude-events.mjs'
 if(!process.argv.includes('--once'))startCollector()
 import {openHistory} from './history.mjs'
@@ -15,7 +16,7 @@ function tick(){
   const counts={total:main.length,diff:main.filter(r=>r.status==='diff').length,
     unknown:main.filter(r=>r.status==='unknown').length,children:rows.filter(r=>r.source==='Claude'&&r.child).length}
   const change=claude.switches.find(s=>!s.child&&s.kind!=='SessionStart')
-  console.log(JSON.stringify({...items,sources,latest:recent[0]??null,counts,change,
+  console.log(JSON.stringify({...items,sources,latest:recent[0]??null,counts,change,alert:latestAlert(recent,updated),
     errors:sources.reduce((n,s)=>n+s.errors,0)}))
 }
 process.stdout.on('error',()=>process.exit(0))

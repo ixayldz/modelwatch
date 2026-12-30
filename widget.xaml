@@ -23,10 +23,21 @@
 <TextBlock Name="model" Margin="16,0,0,0" FontSize="18" FontWeight="SemiBold" Text="Kayıtlar okunuyor" TextTrimming="CharacterEllipsis"/>
 </Grid>
 <TextBlock Name="status" Margin="16,2,0,0" Foreground="#B3C8FD" FontSize="13" TextWrapping="Wrap"/>
+<Button Name="alert" Margin="0,8,0,0" Background="#49282C" Foreground="#FFBBB1" Visibility="Collapsed" ToolTip="Uyarıyı kapat">
+<TextBlock Name="alertText" Width="263" TextWrapping="Wrap" Padding="2,4"/>
+</Button>
 <StackPanel Name="body">
 <Border BorderBrush="#2E4441" BorderThickness="0,1,0,0" Margin="0,11,0,0" Padding="0,9,0,0">
 <Grid><TextBlock Name="label" Foreground="#A7BFBA" Text="Tur ayarı"/><TextBlock Name="expected" Margin="80,0,0,0" TextAlignment="Right" TextTrimming="CharacterEllipsis" Text="—"/></Grid></Border>
 <TextBlock Name="summary" Visibility="Collapsed" Margin="0,6,0,0" Foreground="#B3C8FD" TextWrapping="Wrap"/>
 <TextBlock Name="change" Visibility="Collapsed" Margin="0,6,0,0" TextWrapping="Wrap"/>
 <Grid Margin="0,5,0,0"><TextBlock Foreground="#A7BFBA" Name="origin" Text="Ana ajan"/><TextBlock Name="time" Foreground="#A7BFBA" HorizontalAlignment="Right" Text="—"/></Grid>
+<Button Name="pin" HorizontalAlignment="Left" Margin="0,6,0,0" Background="#243936" Content="Beklenen modeli belirle"/>
+<Button Name="connect" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,5,0,0" Background="#243936" Content="Bağlantıyı kur"/>
+<TextBlock Name="feedback" Visibility="Collapsed" Foreground="#A7BFBA" TextWrapping="Wrap" Margin="0,6,0,0"/>
+<StackPanel Name="editor" Visibility="Collapsed">
+<TextBlock Name="caption" TextWrapping="Wrap" Margin="0,6,0,4"/>
+<TextBox Name="target" Padding="6" FontSize="13" MaxLength="125" Background="#203532" Foreground="White" CaretBrush="White"/>
+<StackPanel Orientation="Horizontal" Margin="0,5,0,0"><Button Name="save" Background="#295845" Content="Kaydet"/><Button Name="clear" Content="Kaldır"/><Button Name="cancel" Content="Vazgeç"/></StackPanel>
+</StackPanel>
 </StackPanel></StackPanel></Border></Window>

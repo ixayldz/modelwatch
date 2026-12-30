@@ -2,7 +2,7 @@
 
 [Website / Türkçe tanıtım](https://ixayldz.github.io/modelwatch/) · [Download ZIP](https://github.com/ixayldz/modelwatch/archive/refs/heads/main.zip) · [MIT](LICENSE)
 
-A small Windows desktop widget for inspecting model names across Codex, Claude Code, Gemini CLI, Antigravity and Cursor. The optional dashboard runs on localhost. Both interfaces are currently in Turkish. No npm install, account, proxy or API key is required.
+A Windows widget for comparing model names across Codex, Claude Code (including local Desktop Code sessions), OpenCode, T3 Code, Cursor, Antigravity and Gemini CLI. The optional dashboard runs on localhost. Both interfaces are in Turkish. No npm install, account, proxy or API key is required.
 
 ## Windows
 
@@ -10,6 +10,8 @@ Install [Node.js 24](https://nodejs.org/), extract the ZIP and double-click **Mo
 
 - Drag the title to move the widget. Click **−** to collapse it, **+** to expand and **×** to stop its reader.
 - **Oto** shows the most recent record without a known subagent flag. Click it for a menu with the latest observed name per application. Select a source to pin it. Detection uses common data directories and PATH commands, so a stale directory can appear and a custom installation may be missed.
+- **Beklenen modeli belirle** saves an exact expected model ID for future observations from that application. Use **Kaldır** to remove it. This local preference lives in `~/.modelwatch/targets.json`. It never changes your editor's model. A matching preference alone cannot confirm a request. A preference mismatch is shown separately from the model originally requested.
+- A red banner shows the latest name mismatch across apps in the last 24 hours, even in compact mode. Click it to dismiss. The banner also surfaces explicit server fallback and conflicting Claude telemetry. Missing fields, automatic routing labels and recognized subagents do not generate name mismatch alerts.
 - The displayed time is the record timestamp. A previous session can remain visible while idle.
 - Run `powershell.exe -NoProfile -STA -File .\widget.ps1 -Check` in the project directory to diagnose startup.
 
@@ -20,10 +22,12 @@ Install [Node.js 24](https://nodejs.org/), extract the ZIP and double-click **Mo
 | Codex | Local sessions | Turn setting and usage model if both appear |
 | Claude Code | Local project transcripts, optional hooks and OTLP | requestedModel and message.model when present. Local Desktop Code sessions can share these sources. Regular Desktop chats are outside this reader. |
 | Gemini CLI | Session JSON or JSONL in `~/.gemini/tmp/*/chats` | Gemini message model. A single JSON document over 2 MiB is skipped. |
-| Antigravity | [Local transcripts](https://antigravity.google/docs/hooks/) under `~/.gemini/{antigravity,antigravity-cli,antigravity-ide}/brain/*/.system_generated/logs` | MODEL steps with an explicit model field. Some versions omit it. |
-| Cursor | Optional [afterAgentResponse hook](https://cursor.com/marketplace/hooks/afteragentresponse) | Event model label only, including auto if supplied. |
+| OpenCode | `~/.local/share/opencode/opencode.db` or OPENCODE_DB | User model.modelID and assistant modelID joined by parentID in the same session. |
+| T3 Code | `~/.t3/userdata/statev2.sqlite` or MODELWATCH_T3_DB | The root run's modelSelection.model and provider turn's model, linked by thread, run and node. Requires [V2](https://github.com/pingdotgg/t3code/blob/main/docs/user/thread-migration.md). |
+| Antigravity | [Local transcripts and optional hooks](https://antigravity.google/docs/hooks/) | MODEL steps plus separate PreInvocation and PostInvocation pairs with matching conversation, initial step count and invocation number. |
+| Cursor | Optional [agent hooks](https://cursor.com/marketplace/hooks/afteragentresponse) | beforeSubmitPrompt and afterAgentResponse labels joined by conversation and generation ID. |
 
-Gemini and Cursor support is experimental and tested with synthetic records. A model label in an editor can describe a routing preference. Missing model fields do not establish a match.
+The SQLite readers open databases read-only and sample up to 500 recent records. T3 Code, Gemini CLI and Cursor were tested with synthetic data. Antigravity transcript rows and hook events are different observations, not a count of unique API calls. A provider or editor can repeat a configured label without disclosing the actual model. Missing fields do not establish a match.
 
 ### Claude Code
 
@@ -43,11 +47,11 @@ Even without SQLite history, advanced mode writes normalized metadata to ~/.mode
 
 See [Claude Code hooks](https://code.claude.com/docs/en/hooks) and [monitoring](https://code.claude.com/docs/en/monitoring-usage).
 
-### Connect Cursor
+### Editor hooks
 
-From the checkout run `node cursor-hook.mjs --config`. Merge the printed handler into `~/.cursor/hooks.json`, preserving existing entries. Review the absolute command path and reload Cursor. Remove that handler to disconnect. No editor settings are changed by the widget.
+Select Cursor or Antigravity in the widget and click **Yerel hook kur / güncelle**, or run `node editor-setup.mjs Cursor install` or `node editor-setup.mjs Antigravity install`. Restart that editor. Replace install with remove to disconnect. The installer merges entries into `~/.cursor/hooks.json` or `~/.gemini/config/hooks.json`. It migrates the old Cursor handler from this checkout. Reinstall after updating ModelWatch.
 
-The optional handler reads event JSON locally, ignores inputs larger than 4 MiB and writes only a random ID, timestamp, event type and model label to `~/.modelwatch/cursor/events.jsonl`. This file is independent of SQLite history. It resets after roughly 2 MiB. Delete it after disconnecting to clear the event log. Versions that omit the event or model label will show no data.
+The handlers process events locally and keep only event type, timestamp, model label, child flag and opaque identifiers under `~/.modelwatch/{cursor,antigravity}/events.jsonl`. These files rotate at roughly 2 MiB independently of SQLite history. Inputs over 4 Mi characters are ignored. Without a matching pair of IDs, a post-event can show a name but no comparison. ModelWatch does not request a new response or modify prompts.
 
 ## Dashboard (optional)
 
@@ -63,7 +67,7 @@ Open http://127.0.0.1:4782/ for the chart, agent filters, per-record details and
 
 | Display | Evidence |
 | --- | --- |
-| Eşleşti | Codex turn and usage model names agree, or Claude requested and response names agree. |
+| Eşleşti | Both application model fields agree on the linked records. |
 | Farklı | The strings differ. Check aliases, version labels and fallback settings before inferring a routing change. |
 | Karşılaştırılamadı | At least one field is absent or the same request contains conflicting model labels. |
 

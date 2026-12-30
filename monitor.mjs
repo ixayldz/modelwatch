@@ -3,11 +3,15 @@ import {join,basename,delimiter} from 'node:path'
 import {homedir} from 'node:os'
 import {createHash} from 'node:crypto'
 import {digest,enrich,model} from './claude-events.mjs'
+import {databases} from './database-readers.mjs'
+import {readEditor,editorRows} from './editor-events.mjs'
+import {applyPreference,compare} from './comparison.mjs'
 
 const hash = x => createHash('sha256').update(x).digest('hex').slice(0,12)
 const count = x => Number.isSafeInteger(x) && x>=0 ? x : null
 
 export function parse(source,file,lines) {
+  if(source==='Cursor')return editorRows(source,lines)
   const rows=new Map(), turns=new Map()
   let child=/[\\/]subagents[\\/]/.test(file), session=null
   const group=hash(source==='Antigravity'?file:basename(file))
@@ -16,13 +20,12 @@ export function parse(source,file,lines) {
     let r
     try {r=JSON.parse(line)} catch {continue}
     if(!r || typeof r!=='object')continue
-    if(source==='Gemini'||source==='Antigravity'||source==='Cursor'){
+    if(source==='Gemini'||source==='Antigravity'){
       const items=source==='Gemini'&&Array.isArray(r.messages)?r.messages:[r]
       for(const item of items){
         if(!item)continue
         if(source==='Gemini' && item.type!=='gemini')continue
         if(source==='Antigravity' && item.source!=='MODEL')continue
-        if(source==='Cursor' && item.type!=='afterAgentResponse')continue
         const reported=model(item.model)
         const time=Date.parse(item.created_at??item.timestamp)
         if(!reported||!Number.isFinite(time))continue
@@ -70,8 +73,7 @@ export function parse(source,file,lines) {
     const id=hash(group+key)
     rows.set(id,{id,time:t.time,source,group,child,turn:id,pending:true,expected:t.expected,reported:null,tokens:null})
   }
-  return [...rows.values()].map(r=>({...r,status:r.conflict||!r.expected||!r.reported?'unknown':
-    r.expected===r.reported?'same':'diff'}))
+  return [...rows.values()].map(r=>({...r,status:r.conflict?'unknown':compare(r.expected,r.reported)}))
 }
 
 const cache=new Map(), limit=2*1024*1024
@@ -108,7 +110,7 @@ export function scan(home=homedir()){
     ['Codex',[join(process.env.CODEX_HOME||join(home,'.codex'),'sessions')]],
     ['Claude',[join(process.env.CLAUDE_CONFIG_DIR||join(home,'.claude'),'projects')]],
     ['Gemini',[join(google,'tmp')]],
-    ['Cursor',[join(home,'.modelwatch','cursor')]],
+    ['Cursor',[]],
     ['Antigravity',['antigravity','antigravity-cli','antigravity-ide'].map(d=>join(google,d,'brain'))]
   ]
   for(const [source,dirs] of spec){
@@ -127,7 +129,6 @@ export function scan(home=homedir()){
           }
           if(!entry.isFile())continue
           if(source==='Gemini' && !/[\\/]chats[\\/]session-[^\\/]+\.jsonl?$/.test(path))continue
-          if(source==='Cursor' && entry.name!=='events.jsonl')continue
           if(path.endsWith('.jsonl') || (source==='Gemini'&&path.endsWith('.json'))){
             try {files.push({path,stat:fs.statSync(path)})} catch {errors++}
           }
@@ -143,10 +144,23 @@ export function scan(home=homedir()){
         for(const row of read(source,path,stat)) if(!rows.has(row.id)) rows.set(row.id,row)
       }catch{errors++}
     }
-    const detected=active.length>0||hasCommand(source.toLowerCase())||
-      (source==='Cursor'&&fs.existsSync(join(home,'.cursor')))
-    sources.push({source,files:recent.length,errors,detected})
+    let events=0
+    if(source==='Cursor'||source==='Antigravity'){
+      try{
+        for(const row of readEditor(source,home)){rows.set(row.id,row);events++}
+      }catch{errors++}
+    }
+    const detected=active.length>0||events>0||hasCommand(source.toLowerCase())||
+      (source==='Cursor'&&[join(home,'.cursor'),join(home,'AppData','Roaming','Cursor')].some(p=>fs.existsSync(p)))
+    sources.push({source,files:recent.length,events,errors,detected})
+  }
+  for(const {records,...info} of databases(home)){
+    for(const row of records)rows.set(row.id,row)
+    sources.push({...info,detected:info.detected||hasCommand(info.source==='T3 Code'?'t3':'opencode')})
   }
   for(const path of cache.keys()) if(!keep.has(path)) cache.delete(path)
-  return {sources,...enrich([...rows.values()].sort((a,b)=>b.time-a.time),join(home,'.modelwatch','claude')),updated:Date.now()}
+  let prefs={}
+  try{prefs=JSON.parse(fs.readFileSync(join(home,'.modelwatch','targets.json'),'utf8'))}catch{}
+  const ordered=[...rows.values()].map(r=>applyPreference(r,prefs)).sort((a,b)=>b.time-a.time)
+  return {sources,...enrich(ordered,join(home,'.modelwatch','claude')),updated:Date.now()}
 }

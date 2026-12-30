@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {parse} from './monitor.mjs'
-import {normalizeCursor} from './cursor-hook.mjs'
+import {normalizeEditor} from './editor-events.mjs'
+const normalizeCursor=e=>normalizeEditor('Cursor',e)
 const timestamp='2026-12-30T10:00:00Z'
 test('Gemini CLI JSON and JSONL isolate model messages',()=>{
   const item={timestamp,type:'gemini',model:'gemini-pro',tokens:{total:40}}

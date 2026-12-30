@@ -24,7 +24,7 @@ function checkAlerts(){
   lastCheck=Math.max(lastCheck,data.updated)
   if(!changes.length)return
   const r=changes[0]
-  const body=clock(r.time)+' · '+r.source+' · İstenen '+(r.expected||'—')+' · Kayıt '+r.reported+(r.telemetry?.fallback?' · Sunucu fallback bildirdi':'')
+  const body=clock(r.time)+' · '+r.source+' · '+(r.target&&r.target!==r.reported?'Hedef '+r.target:'İstenen '+(r.expected||'—'))+' · Kayıt '+r.reported+(r.telemetry?.fallback?' · Sunucu fallback bildirdi':'')
   $('notice').textContent=body
   try{if(Notification.permission==='granted')new Notification('ModelWatch · Model olayı',{body})}catch{}
 }
@@ -59,7 +59,7 @@ function render(){
   })
   $('stats').innerHTML=Object.entries({total:'Toplam kayıt',...labels}).map(([k,v])=>
     `<article><small>${v}</small><b class="${k}">${counts[k]}</b></article>`).join('')
-  $('coverage').textContent=(counts.same+counts.diff)+' / '+counts.total+' kayıtta iki alan da mevcut'
+  $('coverage').textContent=(counts.same+counts.diff)+' / '+counts.total+' kayıt karşılaştırıldı'
   const peak=Math.max(1,...bins.map(b=>b.total))
   const tick=i=>span>86400000?date(start+i*span/48):clock(start+i*span/48).slice(0,5)
   $('bars').innerHTML=bins.map((b,i)=>`<div title="${tick(i)} · ${b.total} kayıt" style="height:${100*b.total/peak}%">${Object.keys(labels).map(k=>`<i class="${k}" style="height:${100*b[k]/(b.total||1)}%"></i>`).join('')}</div>`).join('')
@@ -67,7 +67,7 @@ function render(){
   $('total').textContent=filtered.length
   $('list').innerHTML=filtered.slice(0,limit).map((r,i)=>`<tr><td><small>${date(r.time)}</small> ${clock(r.time)}</td><td>${r.source}${r.child?' · Alt ajan':''}</td><td>${r.expected||'—'}</td><td>${r.reported||'—'}</td><td>${r.tokens?.toLocaleString('tr-TR')??'—'}</td><td><button class="${r.status}" data-row="${i}">● ${labels[r.status]} ›</button></td></tr>`).join('')||'<tr><td colspan="6">Bu filtrelerle kayıt bulunamadı.</td></tr>'
   $('more').hidden=filtered.length<=limit
-  $('sources').textContent=data.sources.map(s=>s.source+' · '+s.files+' dosya'+(s.errors?' · '+s.errors+' erişim hatası':'')).join('   /   ')+'  —  Kapsam ve sınırlar'
+  $('sources').textContent=data.sources.map(s=>s.source+' · '+(s.detected?s.files+' dosya':'bulunamadı')+(s.events?' · '+s.events+' olay':'')+(s.errors?' · '+s.errors+' erişim hatası':'')).join('   /   ')+'  —  Kapsam ve sınırlar'
 }
 $('list').onclick=e=>{
   const r=filtered[e.target.dataset.row]
@@ -75,11 +75,12 @@ $('list').onclick=e=>{
   $('info').innerHTML=`<h2 class="${r.status}">${labels[r.status]}</h2>
   <p>${r.source} · ${r.child?'Alt ajan':'Ana ajan'} · ${new Date(r.time).toLocaleString('tr-TR')}</p>
   <p>Dosya kodu ${r.group} · Kayıt ${r.id}</p><hr>
-  <p>${r.source==='Codex'?'turn_context.model':r.source==='Claude'?'requestedModel':'Tur ayarı'}</p><b>${r.expected||'Bilgi yok'}</b>
+  <p>${({Codex:'turn_context.model',Claude:'requestedModel',Cursor:'beforeSubmitPrompt.model',Antigravity:'PreInvocation.modelName',OpenCode:'user.model.modelID','T3 Code':'run.modelSelection.model'})[r.source]||'Tur ayarı'}</p><b>${r.expected||'Bilgi yok'}</b>
+  ${r.target?'<p>Widget hedefi</p><b>'+r.target+'</b>':''}
   ${r.session?'<p>Oturum '+r.session.slice(0,8)+'</p>':''}
   ${r.conflict?'<p class="diff">Aynı istek kimliğinde çelişen alanlar var.</p>':''}
   ${r.telemetry?`<p>OTLP · ${r.telemetry.kind} · ${r.telemetry.reported||'—'} · ${r.telemetry.duration??'—'} ms ${r.disagrees?'· Model adı farklı':''} ${r.telemetry.fallback?'· Sunucu fallback bildirdi':''}</p>`:''}
-  <p>${({Codex:'token_usage_record.model',Claude:'message.model',Gemini:'gemini.model',Cursor:'afterAgentResponse.model',Antigravity:'transcript.model'})[r.source]}</p><b>${r.reported||'Bilgi yok'}</b>
+  <p>${({Codex:'token_usage_record.model',Claude:'message.model',Gemini:'gemini.model',Cursor:'afterAgentResponse.model',Antigravity:r.evidence==='hook'?'PostInvocation.modelName':'transcript.model',OpenCode:'assistant.modelID','T3 Code':'providerTurn.model'})[r.source]}</p><b>${r.reported||'Bilgi yok'}</b>
   <p>${r.status==='unknown'?'İki model adı birlikte bulunamadı.':r.status==='same'?'Yerel kayıtlardaki iki model adı aynı.':'Model adları farklı. Sürüm ve takma ad farklarını kontrol et.'} Sunucuda çalışan model bağımsız olarak doğrulanamadı.</p>`
   $('detail').showModal()
 }

@@ -35,12 +35,12 @@ tr:hover td{background:#172231}td button{border:0;padding:5px 9px;background:#ff
 <div class="grid" id="stats"></div>
 <section id="chart"><div class="flex"><h2>Kayıt yoğunluğu</h2><small id="coverage" class="space"></small></div><div id="bars"></div><div id="ticks"></div></section>
 <section><div class="filters"><h2>Kayıtlar</h2><small id="total"></small><input class="space" id="search" placeholder="Model ara…" aria-label="Model ara">
-<select id="source" aria-label="Uygulama"><option value="">Tüm uygulamalar</option><option>Codex</option><option>Claude</option><option>Gemini</option><option>Cursor</option><option>Antigravity</option></select>
+<select id="source" aria-label="Uygulama"><option value="">Tüm uygulamalar</option><option>Codex</option><option value="Claude">Claude Code</option><option value="Gemini">Gemini CLI</option><option>Cursor</option><option>Antigravity</option><option>OpenCode</option><option>T3 Code</option></select>
 <select id="status" aria-label="Durum"><option value="">Tüm durumlar</option><option value="same">Eşleşti</option><option value="diff">Farklı</option><option value="unknown">Karşılaştırılamadı</option></select></div>
 <div style="overflow:auto"><table><thead><tr><th>Zaman</th><th>Uygulama</th><th>İstenen / ayarlanan</th><th>Kayıttaki model</th><th>Token</th><th>Durum / Ayrıntı</th></tr></thead><tbody id="list"></tbody></table></div>
 <button id="more" hidden>Daha fazla göster</button></section>
 <details><summary id="sources">Yerel kaynaklar</summary>
-<p>Her uygulamanın son 16 dosyasından en fazla 2 MiB okunur. Claude parçaları istek kimliğiyle, bu yoksa mesaj kimliğiyle birleştirilir. Oturum değişiklikleri ve telemetri ayrı sayılır. Claude olay bölümü filtrelerden bağımsızdır.</p>
+<p>Oturum günlüklerinde uygulama başına son 16 dosyanın son 2 MiB’ı, OpenCode ve T3 Code veritabanlarında en fazla 500 yanıt taranır. Claude parçaları istek kimliğiyle, bu yoksa mesaj kimliğiyle birleştirilir. Oturum değişiklikleri ve telemetri ayrı sayılır. Claude olay bölümü filtrelerden bağımsızdır. Antigravity olayları ve döküm satırları farklı gözlemlerdir.</p>
 <p>Eşleşme yalnızca yerel alanların aynı olduğunu gösterir. Farklı adlar takma ad veya sürüm farkı olabilir. Bu veriler sunucuda hangi modelin çalıştığını kanıtlamaz.</p></details>
 <footer>Yalnızca bu bilgisayarda · 5 saniyede bir yenilenir · Durum düğmesiyle kayıt ayrıntılarını açabilirsin.</footer>
 </main>
