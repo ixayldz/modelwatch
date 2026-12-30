@@ -6,7 +6,7 @@ if (!$Check -and !$mutex.WaitOne(0)) {return}
 [xml]$markup = Get-Content -LiteralPath "$PSScriptRoot\widget.xaml" -Raw -Encoding UTF8
 $window = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($markup))
 $ui=@{}
-foreach($name in 'source','compact','quit','model','status','body','light','expected','origin','time','handle'){
+foreach($name in 'source','compact','quit','model','status','body','light','expected','origin','time','handle','label','summary','change'){
   $ui[$name]=$window.FindName($name)
 }
 $area=[Windows.SystemParameters]::WorkArea
@@ -24,6 +24,8 @@ function Show-Reading {
   $ui.time.Text='-'
   $ui.expected.Text='-'
   $ui.origin.Text='ModelWatch'
+  $ui.label.Text='Tur ayarı'
+  $ui.summary.Visibility=$ui.change.Visibility='Collapsed'
   if ($record) {
     $ui.model.Text=if($record.reported){$record.reported}else{'Model bekleniyor'}
     if ($record.expected){$ui.expected.Text=$record.expected}
@@ -33,7 +35,7 @@ function Show-Reading {
     $ui.time.ToolTip=$when.ToString('dd.MM.yyyy HH:mm:ss')
     switch($record.status){
       'same' {$color='#6BEABA'; $ui.status.Text='Model adları eşleşti'}
-      'diff' {$color='#FFAF72'; $ui.status.Text='Model adları farklı'}
+      'diff' {$color='#FF8B86'; $ui.status.Text='Model adları farklı'}
       default {$ui.status.Text=if($record.reported){'Tur ayarı bilinmiyor'}else{'Kullanım kaydı bekleniyor'}}
     }
   }elseif($script:mode){
@@ -41,6 +43,37 @@ function Show-Reading {
     $ui.origin.Text=$key
     $ui.status.Text=if(!$state.detected){'Yerel kaynak bulunamadı'}elseif($key -eq 'Cursor'){'Yanıt bağlantısı bekleniyor'}else{'Model bilgisi bekleniyor'}
   }elseif($script:snapshot.errors){$ui.status.Text='Kaynak bulunamadı veya okunamadı'}
+  $event=$script:snapshot.change
+  if($key -eq 'Claude' -or $record.source -eq 'Claude' -or ($key -eq 'latest' -and $event.time -gt $record.time)){
+    $c=$script:snapshot.counts
+    $ui.summary.Visibility='Visible'
+    $ui.summary.Text="$($c.total) kayıt · $($c.diff) fark · $($c.unknown) eksik · $($c.children) alt ajan kaydı"
+    if($record.source -eq 'Claude'){
+      $ui.label.Text='İstenen'
+      if(!$record.expected){$ui.status.Text='İstenen model bilinmiyor'}
+      if($record.conflict){$ui.status.Text='Çelişkili istek kayıtları'}
+      if($record.telemetry){
+        $ui.origin.Text='Claude · OTLP'
+        if($record.disagrees){$color='#FF8B86';$ui.status.Text='Telemetri farklı · '+$record.telemetry.reported}
+        if($record.telemetry.fallback){$color='#FFAF72';$ui.status.Text='Sunucu fallback bildirdi'}
+      }
+    }
+    if($event -and ($key -eq 'Claude' -or $event.time -gt $record.time -or ($record.session -eq $event.session -and $event.time -gt $record.time-600000))){
+      $ui.change.Visibility='Visible'
+      $ui.change.Foreground='#B3C8FD'
+      $reason=switch($event.reason){
+        'auto' {$ui.change.Foreground='#FFAF72'; 'Otomatik değişim'}
+        'resume' {'Oturum geri yüklendi'}
+        'sdk' {'İstemci değişikliği'}
+        'command' {'Komutla değişim'}
+        'picker' {'Kullanıcı seçimi'}
+        default {'Model değişimi'}
+      }
+      if($event.kind -eq 'PreModelSwitch'){$reason='Değişim talebi'}
+      $stamp=[DateTimeOffset]::FromUnixTimeMilliseconds($event.time).LocalDateTime.ToString('dd.MM HH:mm')
+      $ui.change.Text="Claude · $reason · $stamp`n$($event.from) → $($event.to)"
+    }
+  }
   $ui.model.ToolTip=$ui.model.Text
   $ui.expected.ToolTip=$ui.expected.Text
   $ui.light.Fill=$color
@@ -83,6 +116,7 @@ if($History){$feed.StartInfo.Arguments+=' --history'}
 $feed.StartInfo.UseShellExecute=$false
 $feed.StartInfo.CreateNoWindow=$true
 $feed.StartInfo.RedirectStandardOutput=$true
+$feed.StartInfo.StandardOutputEncoding=[Text.Encoding]::UTF8
 $timer=[Windows.Threading.DispatcherTimer]::new()
 $timer.Interval=[TimeSpan]::FromMilliseconds(400)
 try {

@@ -18,12 +18,30 @@ Install [Node.js 24](https://nodejs.org/), extract the ZIP and double-click **Mo
 | Source | Input | What you can compare |
 | --- | --- | --- |
 | Codex | Local sessions | Turn setting and usage model if both appear |
-| Claude Code | Local project transcripts | Assistant message model only. Regular Claude Desktop chats are outside this reader. |
+| Claude Code | Local project transcripts, optional hooks and OTLP | requestedModel and message.model when present. Local Desktop Code sessions can share these sources. Regular Desktop chats are outside this reader. |
 | Gemini CLI | Session JSON or JSONL in `~/.gemini/tmp/*/chats` | Gemini message model. A single JSON document over 2 MiB is skipped. |
 | Antigravity | [Local transcripts](https://antigravity.google/docs/hooks/) under `~/.gemini/{antigravity,antigravity-cli,antigravity-ide}/brain/*/.system_generated/logs` | MODEL steps with an explicit model field. Some versions omit it. |
 | Cursor | Optional [afterAgentResponse hook](https://cursor.com/marketplace/hooks/afteragentresponse) | Event model label only, including auto if supplied. |
 
 Gemini and Cursor support is experimental and tested with synthetic records. A model label in an editor can describe a routing preference. Missing model fields do not establish a match.
+
+### Claude Code
+
+The passive reader groups assistant fragments by requestId, falling back to message.id. It compares requestedModel against message.model. The requested name is the one recorded for the API call and may differ from the original menu selection. Conflicting fragments stay unclassified. Older clients can omit either field.
+
+Run one of these commands from the repository root. Restart ModelWatch and start a fresh Claude Code session after a change.
+
+- `node claude-setup.mjs hooks` adds SessionStart, PreModelSwitch and PostModelSwitch without enabling telemetry.
+- `node claude-setup.mjs install` adds those hooks and local OTLP log export. It refuses to replace existing telemetry settings. Use hooks alone when another collector is configured.
+- `node claude-setup.mjs remove` removes managed entries while preserving other settings. It leaves local event files in place.
+
+The installer writes user settings in CLAUDE_CONFIG_DIR (default ~/.claude) and copies the hook reader under ~/.modelwatch/claude. Run it again after updates. The widget or dashboard must be running to receive OTLP HTTP/JSON on 127.0.0.1:4783/v1/logs. Only one receiver can own the port. Both views read the same local event file. Keep the generated header value private. Metrics, traces, prompt text, response text, tool details and raw API bodies are disabled in this profile.
+
+The collector accepts API request, error and refusal events with request IDs. It joins hashed IDs to transcript entries and shows durations and token counts when available. Unlinked events remain separate. The widget shows the latest switch and the dashboard lists recent events independently of request filters. A pre-switch event is only an attempt. Automatic session changes are distinct from a server fallback explicitly reported by server_fallback_hop. Per-turn substitutions can leave the session model unchanged.
+
+Even without SQLite history, advanced mode writes normalized metadata to ~/.modelwatch/claude/events.jsonl. This file resets at about 2 MiB. Only the last seven days are read. To clear it, remove the integration, close the readers and delete the event file. No prompt or response text is stored by the collector.
+
+See [Claude Code hooks](https://code.claude.com/docs/en/hooks) and [monitoring](https://code.claude.com/docs/en/monitoring-usage).
 
 ### Connect Cursor
 
@@ -45,11 +63,11 @@ Open http://127.0.0.1:4782/ for the chart, agent filters, per-record details and
 
 | Display | Evidence |
 | --- | --- |
-| Eşleşti | Codex turn_context.model equals token_usage_record.model for the same turn ID. |
+| Eşleşti | Codex turn and usage model names agree, or Claude requested and response names agree. |
 | Farklı | The strings differ. Check aliases, version labels and fallback settings before inferring a routing change. |
-| Karşılaştırılamadı | At least one field is absent. Claude Code assistant messages provide message.model without an independent turn setting. |
+| Karşılaştırılamadı | At least one field is absent or the same request contains conflicting model labels. |
 
-No client log proves which weights executed remotely. Token counts come from Codex usage.total_tokens or Claude input, output, cache creation and cache read counts. An unmatched Codex turn can remain pending. Claude message fragments sharing a message ID are collapsed. The widget excludes detected subagents.
+No client log proves which weights executed remotely. Token counts come from Codex usage.total_tokens or Claude input, output, cache creation and cache read counts. An unmatched Codex turn can remain pending. The widget excludes detected subagents from the main comparison.
 
 ## Data boundaries
 

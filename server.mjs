@@ -1,6 +1,8 @@
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {scan} from './monitor.mjs'
+import {startCollector} from './claude-events.mjs'
+startCollector()
 import {homedir} from 'node:os'
 import {join} from 'node:path'
 const history=process.argv.includes('--history')

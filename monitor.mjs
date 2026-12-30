@@ -2,9 +2,9 @@ import fs from 'node:fs'
 import {join,basename,delimiter} from 'node:path'
 import {homedir} from 'node:os'
 import {createHash} from 'node:crypto'
+import {digest,enrich,model} from './claude-events.mjs'
 
 const hash = x => createHash('sha256').update(x).digest('hex').slice(0,12)
-const model = x => typeof x==='string' && /^[\w.:/+@-]{1,120}$/.test(x) ? x : null
 const count = x => Number.isSafeInteger(x) && x>=0 ? x : null
 
 export function parse(source,file,lines) {
@@ -42,11 +42,16 @@ export function parse(source,file,lines) {
     if(!Number.isFinite(time)) continue
     if(source==='Claude'){
       const m=r.message
-      if(r.type!=='assistant'||!m?.id||m.model==='<synthetic>') continue
-      const id=hash(source+m.id), u=m.usage
+      if(r.type!=='assistant'||!m||(!m.id&&!r.requestId)||m.model==='<synthetic>') continue
+      const id=r.requestId?digest('request:'+r.requestId):hash(source+m.id), u=m.usage
+      const old=rows.get(id)
+      const expected=model(r.requestedModel)??old?.expected??null
+      const reported=model(m.model)??old?.reported??null
+      const conflict=!!(old?.conflict||(old?.expected&&expected!==old.expected)||(old?.reported&&reported!==old.reported))
       const parts=[u?.input_tokens,u?.output_tokens,u?.cache_read_input_tokens??0,u?.cache_creation_input_tokens??0]
-      rows.set(id,{id,time,source,group,child:child||!!r.isSidechain,expected:null,
-        reported:model(m.model),tokens:parts.every(x=>count(x)!==null)?parts.reduce((a,b)=>a+b):null})
+      rows.set(id,{id,time,source,group,child:child||!!r.isSidechain||!!old?.child,expected,reported,conflict,
+        session:r.sessionId?digest('session:'+r.sessionId):null,
+        tokens:parts.every(x=>count(x)!==null)?parts.reduce((a,b)=>a+b):old?.tokens??null})
       continue
     }
     if(!p?.turn_id || (session && p.thread_id && session!==p.thread_id)) continue
@@ -65,7 +70,7 @@ export function parse(source,file,lines) {
     const id=hash(group+key)
     rows.set(id,{id,time:t.time,source,group,child,turn:id,pending:true,expected:t.expected,reported:null,tokens:null})
   }
-  return [...rows.values()].map(r=>({...r,status:!r.expected||!r.reported?'unknown':
+  return [...rows.values()].map(r=>({...r,status:r.conflict||!r.expected||!r.reported?'unknown':
     r.expected===r.reported?'same':'diff'}))
 }
 
@@ -101,7 +106,7 @@ export function scan(home=homedir()){
   const google=join(home,'.gemini')
   const spec=[
     ['Codex',[join(process.env.CODEX_HOME||join(home,'.codex'),'sessions')]],
-    ['Claude',[join(home,'.claude','projects')]],
+    ['Claude',[join(process.env.CLAUDE_CONFIG_DIR||join(home,'.claude'),'projects')]],
     ['Gemini',[join(google,'tmp')]],
     ['Cursor',[join(home,'.modelwatch','cursor')]],
     ['Antigravity',['antigravity','antigravity-cli','antigravity-ide'].map(d=>join(google,d,'brain'))]
@@ -143,5 +148,5 @@ export function scan(home=homedir()){
     sources.push({source,files:recent.length,errors,detected})
   }
   for(const path of cache.keys()) if(!keep.has(path)) cache.delete(path)
-  return {sources,rows:[...rows.values()].sort((a,b)=>b.time-a.time),updated:Date.now()}
+  return {sources,...enrich([...rows.values()].sort((a,b)=>b.time-a.time),join(home,'.modelwatch','claude')),updated:Date.now()}
 }

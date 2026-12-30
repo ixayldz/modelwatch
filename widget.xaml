@@ -25,6 +25,8 @@
 <TextBlock Name="status" Margin="16,2,0,0" Foreground="#B3C8FD" FontSize="13" TextWrapping="Wrap"/>
 <StackPanel Name="body">
 <Border BorderBrush="#2E4441" BorderThickness="0,1,0,0" Margin="0,11,0,0" Padding="0,9,0,0">
-<Grid><TextBlock Foreground="#A7BFBA" Text="Tur ayarı"/><TextBlock Name="expected" Margin="80,0,0,0" TextAlignment="Right" TextTrimming="CharacterEllipsis" Text="—"/></Grid></Border>
+<Grid><TextBlock Name="label" Foreground="#A7BFBA" Text="Tur ayarı"/><TextBlock Name="expected" Margin="80,0,0,0" TextAlignment="Right" TextTrimming="CharacterEllipsis" Text="—"/></Grid></Border>
+<TextBlock Name="summary" Visibility="Collapsed" Margin="0,6,0,0" Foreground="#B3C8FD" TextWrapping="Wrap"/>
+<TextBlock Name="change" Visibility="Collapsed" Margin="0,6,0,0" TextWrapping="Wrap"/>
 <Grid Margin="0,5,0,0"><TextBlock Foreground="#A7BFBA" Name="origin" Text="Ana ajan"/><TextBlock Name="time" Foreground="#A7BFBA" HorizontalAlignment="Right" Text="—"/></Grid>
 </StackPanel></StackPanel></Border></Window>
