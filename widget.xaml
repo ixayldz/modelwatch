@@ -14,7 +14,7 @@
 <TextBlock Margin="8,0,0,0" FontSize="14" FontWeight="SemiBold" Text="ModelWatch"/>
 </StackPanel>
 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-<Button Name="source" Content="Oto" Background="#243936" ToolTip="Otomatik / Codex / Claude"/>
+<Button Name="source" Content="Oto" FontSize="11" Padding="5,4" Background="#243936" ToolTip="Uygulama seç"/>
 <Button Name="compact" Content="−" FontSize="15" Width="30" ToolTip="Daralt / Genişlet"/>
 <Button Name="quit" Content="×" FontSize="15" Width="28" ToolTip="Kapat"/>
 </StackPanel></Grid>

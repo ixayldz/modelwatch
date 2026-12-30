@@ -2,16 +2,34 @@
 
 [Website / Türkçe tanıtım](https://ixayldz.github.io/modelwatch/) · [Download ZIP](https://github.com/ixayldz/modelwatch/archive/refs/heads/main.zip) · [MIT](LICENSE)
 
-A small Windows desktop widget for inspecting the model names recorded by Codex and Claude Code. The optional dashboard runs on localhost. Both interfaces are currently in Turkish. No npm install, account, proxy or API key is required.
+A small Windows desktop widget for inspecting model names across Codex, Claude Code, Gemini CLI, Antigravity and Cursor. The optional dashboard runs on localhost. Both interfaces are currently in Turkish. No npm install, account, proxy or API key is required.
 
 ## Windows
 
 Install [Node.js 24](https://nodejs.org/), extract the ZIP and double-click **ModelWatch.cmd**. The widget uses Windows PowerShell 5.1 and WPF. If local policy blocks downloaded scripts, use a reviewed Git checkout or the optional dashboard. The launcher does not change execution policy.
 
 - Drag the title to move the widget. Click **−** to collapse it, **+** to expand and **×** to stop its reader.
-- **Oto** shows the latest main-agent record. Click it to cycle through Codex, Claude and automatic mode.
+- **Oto** shows the most recent record without a known subagent flag. Click it for a menu with the latest observed name per application. Select a source to pin it. Detection uses common data directories and PATH commands, so a stale directory can appear and a custom installation may be missed.
 - The displayed time is the record timestamp. A previous session can remain visible while idle.
 - Run `powershell.exe -NoProfile -STA -File .\widget.ps1 -Check` in the project directory to diagnose startup.
+
+## Sources
+
+| Source | Input | What you can compare |
+| --- | --- | --- |
+| Codex | Local sessions | Turn setting and usage model if both appear |
+| Claude Code | Local project transcripts | Assistant message model only. Regular Claude Desktop chats are outside this reader. |
+| Gemini CLI | Session JSON or JSONL in `~/.gemini/tmp/*/chats` | Gemini message model. A single JSON document over 2 MiB is skipped. |
+| Antigravity | [Local transcripts](https://antigravity.google/docs/hooks/) under `~/.gemini/{antigravity,antigravity-cli,antigravity-ide}/brain/*/.system_generated/logs` | MODEL steps with an explicit model field. Some versions omit it. |
+| Cursor | Optional [afterAgentResponse hook](https://cursor.com/marketplace/hooks/afteragentresponse) | Event model label only, including auto if supplied. |
+
+Gemini and Cursor support is experimental and tested with synthetic records. A model label in an editor can describe a routing preference. Missing model fields do not establish a match.
+
+### Connect Cursor
+
+From the checkout run `node cursor-hook.mjs --config`. Merge the printed handler into `~/.cursor/hooks.json`, preserving existing entries. Review the absolute command path and reload Cursor. Remove that handler to disconnect. No editor settings are changed by the widget.
+
+The optional handler reads event JSON locally, ignores inputs larger than 4 MiB and writes only a random ID, timestamp, event type and model label to `~/.modelwatch/cursor/events.jsonl`. This file is independent of SQLite history. It resets after roughly 2 MiB. Delete it after disconnecting to clear the event log. Versions that omit the event or model label will show no data.
 
 ## Dashboard (optional)
 
@@ -43,7 +61,7 @@ History is off by default. Run `node server.mjs --history` or `powershell.exe -N
 
 ## Development
 
-Run `node --test monitor.test.mjs` with Node.js 24. The static bilingual website lives in `docs/`. Contributions are welcome. Include a synthetic fixture for parser changes and keep real logs, private paths and credentials out of issues and pull requests.
+Run `node --test` with Node.js 24. The static bilingual website lives in `docs/`. Contributions are welcome. Include a synthetic fixture for parser changes and keep real logs, private paths and credentials out of issues and pull requests.
 
 ## Türkçe
 

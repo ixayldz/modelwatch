@@ -12,7 +12,7 @@
 <section class="hero">
 <div class="intro"><div class="kicker" data-tr="Açık kaynak · Yerel izleyici">Open source · Local monitor</div>
 <h1 data-tr="Aynı tur.&#10;Aynı model mi?">One turn.&#10;Same model?</h1>
-<p data-tr="Codex’te tur için ayarlanan modelle kullanım kaydındaki adı karşılaştır. Claude Code mesajlarını ve alt ajanları aynı ekranda incele.">Compare the model set for a Codex turn with the name in its usage record. Inspect Claude Code messages and subagents in the same view.</p>
+<p data-tr="Windows ekranının köşesinde hangi modelin kayda geçtiğini gör. Codex’te tur ayarıyla kullanım kaydını karşılaştır, diğer editörlerin bildirdiği adları incele.">See which model your coding tools logged, right on your Windows desktop. Compare Codex turn settings with usage records and inspect other editors’ model labels.</p>
 <a class="cta" href="#install" data-tr="ModelWatch’ı kur">Get ModelWatch</a>
 </div>
 <div class="machine">
@@ -31,11 +31,14 @@
 <h2 data-tr="Bir model adı ne anlatır?">What can a model name tell you?</h2>
 <div class="row"><h3>Codex</h3><p data-tr="Her kullanım kaydı, tur kimliğiyle o turun ayarına bağlanır. İki adın farklı olması sürüm veya takma ad farkından kaynaklanabilir. Tek başına yönlendirmeyi kanıtlamaz.">Each usage record is paired with its turn setting by turn ID. A difference can reflect an alias or version change. The names alone can’t prove a provider rerouted the request.</p></div>
 <div class="row"><h3>Claude Code</h3><p data-tr="Mesajdaki model adını ve token sayısını görebilirsin. Seçim bilgisi eksikse ModelWatch karşılaştırma yapmaz. Aynı mesajın parçaları tek kayıtta birleşir.">See the model name and token counts attached to a message. Without a separate selection field, ModelWatch leaves the comparison open. Fragments with the same message ID count once.</p></div>
+<div class="row"><h3>Gemini CLI / Antigravity</h3><p data-tr="Yerel oturum dosyasındaki model adını oku. Bazı sürümler bu alanı kaydetmez. Gemini CLI desteği deneyseldir.">Read model labels from local session files. Some versions omit this field. Gemini CLI support is experimental.</p></div>
+<div class="row"><h3>Cursor</h3><p data-tr="İsteğe bağlı bağlantı, yanıt sonrasında Cursor’ın bildirdiği adı gösterir. Otomatik seçimde hangi modelin çalıştığı belirsiz kalabilir.">An optional hook displays the label Cursor supplies after a response. Automatic routing can leave the underlying model unknown.</p></div>
 <div class="row"><h3 data-tr="Alt ajanlar">Subagents</h3><p data-tr="Yardımcı ajan başka bir modelle çalışabilir. Ana ajan görünümü, alt ajan olarak işaretlenen kayıtları ayrı tutar. İki grubu filtreyle birlikte inceleyebilirsin.">A delegated task can use a different model. The main view excludes records marked as subagents. Switch the agent filter to see both groups together.</p></div>
 </section></main>
 <section id="install"><div class="wrap">
 <div><div class="kicker" data-tr="Kurulum">Install</div><h2 data-tr="Kendi kayıtlarına bak.">Read your own logs.</h2>
-<p data-tr="Windows’ta Node.js 24 kuruluysa ZIP dosyasını çıkar ve ModelWatch.cmd dosyasını aç. Küçük gösterge ekranın sağ üstünde çalışır. Oto düğmesiyle Codex ve Claude arasında geçiş yapabilirsin.">On Windows with Node.js 24 installed, unzip the source and open ModelWatch.cmd. A compact widget sits in the top right. Click Oto to switch between Codex and Claude.</p>
+<p data-tr="Windows’ta Node.js 24 kuruluysa ZIP dosyasını çıkar ve ModelWatch.cmd dosyasını aç. Sağ üstteki göstergede Oto menüsünden uygulama seç.">On Windows with Node.js 24 installed, unzip the source and open ModelWatch.cmd. Choose an application from the widget’s Oto menu.</p>
+<a href="https://github.com/ixayldz/modelwatch#connect-cursor" data-tr="Cursor bağlantısını kur">Connect Cursor</a>
 <p style="margin-top:1em" data-tr="Ayrıntılı panel için terminal komutlarını çalıştırıp 127.0.0.1:4782 adresini aç. Kayıtlar bilgisayarında kalır.">For the optional dashboard, run the terminal commands and open 127.0.0.1:4782. Your logs stay on your computer. Both interfaces are in Turkish.</p></div>
 <div><div class="terminal"><div class="rail">Terminal<button id="copy" data-tr="Kopyala">Copy</button></div>
 <pre><code>git clone https://github.com/ixayldz/modelwatch.git

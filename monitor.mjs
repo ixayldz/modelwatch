@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import {join,basename} from 'node:path'
+import {join,basename,delimiter} from 'node:path'
 import {homedir} from 'node:os'
 import {createHash} from 'node:crypto'
 
@@ -10,11 +10,28 @@ const count = x => Number.isSafeInteger(x) && x>=0 ? x : null
 export function parse(source,file,lines) {
   const rows=new Map(), turns=new Map()
   let child=/[\\/]subagents[\\/]/.test(file), session=null
-  const group=hash(basename(file))
+  const group=hash(source==='Antigravity'?file:basename(file))
   for(const line of lines){
     if(!line) continue
     let r
     try {r=JSON.parse(line)} catch {continue}
+    if(!r || typeof r!=='object')continue
+    if(source==='Gemini'||source==='Antigravity'||source==='Cursor'){
+      const items=source==='Gemini'&&Array.isArray(r.messages)?r.messages:[r]
+      for(const item of items){
+        if(!item)continue
+        if(source==='Gemini' && item.type!=='gemini')continue
+        if(source==='Antigravity' && item.source!=='MODEL')continue
+        if(source==='Cursor' && item.type!=='afterAgentResponse')continue
+        const reported=model(item.model)
+        const time=Date.parse(item.created_at??item.timestamp)
+        if(!reported||!Number.isFinite(time))continue
+        const id=hash(group+':'+(item.id??item.step_index??time))
+        const tokens=source==='Gemini'?count(item.tokens?.total):null
+        rows.set(id,{id,time,source,group,child:!!item.isSidechain,expected:null,reported,tokens})
+      }
+      continue
+    }
     const p=r?.payload
     if(source==='Codex' && r?.type==='session_meta' && p){
       child=!!(p.parent_thread_id || p.source?.subagent)
@@ -63,7 +80,8 @@ function read(source,path,stat){
       return b.toString('utf8',0,fs.readSync(fd,b,0,length,offset))
     }
     const start=Math.max(0,stat.size-limit)
-    const lines=chunk(start,stat.size-start).split('\n')
+    const body=chunk(start,stat.size-start)
+    const lines=source==='Gemini' && path.endsWith('.json')?[body]:body.split('\n')
     if(start){
       lines.shift()
       if(source==='Codex') lines.unshift(chunk(0,65536).split('\n')[0])
@@ -74,23 +92,45 @@ function read(source,path,stat){
   } finally {fs.closeSync(fd)}
 }
 
-export function scan(){
+function hasCommand(name){
+  return (process.env.PATH||'').split(delimiter).filter(Boolean).some(dir=>
+    (process.platform==='win32'?['.exe','.cmd','.ps1']:['']).some(ext=>fs.existsSync(join(dir,name+ext))))
+}
+export function scan(home=homedir()){
   const keep=new Set(), rows=new Map(), sources=[]
-  for(const [source,dir] of [['Codex',join(process.env.CODEX_HOME||join(homedir(),'.codex'),'sessions')],['Claude',join(homedir(),'.claude','projects')]]){
+  const google=join(home,'.gemini')
+  const spec=[
+    ['Codex',[join(process.env.CODEX_HOME||join(home,'.codex'),'sessions')]],
+    ['Claude',[join(home,'.claude','projects')]],
+    ['Gemini',[join(google,'tmp')]],
+    ['Cursor',[join(home,'.modelwatch','cursor')]],
+    ['Antigravity',['antigravity','antigravity-cli','antigravity-ide'].map(d=>join(google,d,'brain'))]
+  ]
+  for(const [source,dirs] of spec){
     const files=[]
     let errors=0
     function walk(folder,depth){
       try{
         for(const entry of fs.readdirSync(folder,{withFileTypes:true})){
           const path=join(folder,entry.name)
-          if(entry.isDirectory() && depth>0) walk(path,depth-1)
-          if(entry.isFile() && path.endsWith('.jsonl')){
+          if(entry.isDirectory() && depth>0){
+            if(source==='Antigravity' && depth===3){
+              const log=join(path,'.system_generated','logs','transcript.jsonl')
+              if(fs.existsSync(log))files.push({path:log,stat:fs.statSync(log)})
+            }else if(source==='Gemini' && depth===2 && entry.name!=='chats')continue
+            else walk(path,depth-1)
+          }
+          if(!entry.isFile())continue
+          if(source==='Gemini' && !/[\\/]chats[\\/]session-[^\\/]+\.jsonl?$/.test(path))continue
+          if(source==='Cursor' && entry.name!=='events.jsonl')continue
+          if(path.endsWith('.jsonl') || (source==='Gemini'&&path.endsWith('.json'))){
             try {files.push({path,stat:fs.statSync(path)})} catch {errors++}
           }
         }
       } catch {errors++}
     }
-    walk(dir,3)
+    const active=dirs.filter(dir=>fs.existsSync(dir))
+    for(const dir of active) walk(dir,3)
     const recent=files.sort((a,b)=>b.stat.mtimeMs-a.stat.mtimeMs).slice(0,16)
     for(const {path,stat} of recent){
       keep.add(path)
@@ -98,7 +138,9 @@ export function scan(){
         for(const row of read(source,path,stat)) if(!rows.has(row.id)) rows.set(row.id,row)
       }catch{errors++}
     }
-    sources.push({source,files:recent.length,errors})
+    const detected=active.length>0||hasCommand(source.toLowerCase())||
+      (source==='Cursor'&&fs.existsSync(join(home,'.cursor')))
+    sources.push({source,files:recent.length,errors,detected})
   }
   for(const path of cache.keys()) if(!keep.has(path)) cache.delete(path)
   return {sources,rows:[...rows.values()].sort((a,b)=>b.time-a.time),updated:Date.now()}

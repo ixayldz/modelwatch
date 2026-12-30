@@ -65,7 +65,7 @@ $('list').onclick=e=>{
   <p>${r.source} · ${r.child?'Alt ajan':'Ana ajan'} · ${new Date(r.time).toLocaleString('tr-TR')}</p>
   <p>Dosya kodu ${r.group} · Kayıt ${r.id}</p><hr>
   <p>${r.source==='Codex'?'turn_context.model':'Tur ayarı'}</p><b>${r.expected||'Bilgi yok'}</b>
-  <p>${r.source==='Codex'?'token_usage_record.model':'message.model'}</p><b>${r.reported||'Bilgi yok'}</b>
+  <p>${({Codex:'token_usage_record.model',Claude:'message.model',Gemini:'gemini.model',Cursor:'afterAgentResponse.model',Antigravity:'transcript.model'})[r.source]}</p><b>${r.reported||'Bilgi yok'}</b>
   <p>${r.status==='unknown'?'İki model adı birlikte bulunamadı.':r.status==='same'?'Yerel kayıtlardaki iki model adı aynı.':'Model adları farklı. Sürüm ve takma ad farklarını kontrol et.'} Sunucuda çalışan model bağımsız olarak doğrulanamadı.</p>`
   $('detail').showModal()
 }

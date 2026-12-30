@@ -6,4 +6,5 @@ node_modules/
 modelwatch.json
 site/
 *.zip
+*.tar
 .DS_Store

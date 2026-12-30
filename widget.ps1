@@ -15,8 +15,8 @@ $window.Top=$area.Top+8
 $script:mode=0
 $script:snapshot=$null
 function Show-Reading {
-  $key=@('latest','Codex','Claude')[$script:mode]
-  $ui.source.Content=@('Oto','Codex','Claude')[$script:mode]
+  $key=@('latest','Codex','Claude','Gemini','Cursor','Antigravity')[$script:mode]
+  $ui.source.Content=if($script:mode){$key}elseif($script:snapshot.latest){'Oto · '+$script:snapshot.latest.source}else{'Oto'}
   $record=$script:snapshot.$key
   $color='#B3C8FD'
   $ui.model.Text='Kayıt yok'
@@ -27,15 +27,19 @@ function Show-Reading {
   if ($record) {
     $ui.model.Text=if($record.reported){$record.reported}else{'Model bekleniyor'}
     if ($record.expected){$ui.expected.Text=$record.expected}
-    $ui.origin.Text=$record.source+' / Ana ajan'
+    $ui.origin.Text=$record.source
     $when=[DateTimeOffset]::FromUnixTimeMilliseconds($record.time).LocalDateTime
     $ui.time.Text=$when.ToString('dd.MM  HH:mm:ss')
+    $ui.time.ToolTip=$when.ToString('dd.MM.yyyy HH:mm:ss')
     switch($record.status){
       'same' {$color='#6BEABA'; $ui.status.Text='Model adları eşleşti'}
       'diff' {$color='#FFAF72'; $ui.status.Text='Model adları farklı'}
       default {$ui.status.Text=if($record.reported){'Tur ayarı bilinmiyor'}else{'Kullanım kaydı bekleniyor'}}
     }
-    if($script:mode -eq 0){$ui.source.Content='Oto / '+$record.source}
+  }elseif($script:mode){
+    $state=$script:snapshot.sources[$script:mode-1]
+    $ui.origin.Text=$key
+    $ui.status.Text=if(!$state.detected){'Yerel kaynak bulunamadı'}elseif($key -eq 'Cursor'){'Yanıt bağlantısı bekleniyor'}else{'Model bilgisi bekleniyor'}
   }elseif($script:snapshot.errors){$ui.status.Text='Kaynak bulunamadı veya okunamadı'}
   $ui.model.ToolTip=$ui.model.Text
   $ui.expected.ToolTip=$ui.expected.Text
@@ -47,7 +51,29 @@ $ui.compact.Add_Click({
   if($ui.body.Visibility -eq 'Visible'){$ui.body.Visibility='Collapsed';$ui.compact.Content='+'}
   else{$ui.body.Visibility='Visible';$ui.compact.Content='−'}
 })
-$ui.source.Add_Click({$script:mode=($script:mode+1)%3; Show-Reading})
+$ui.source.Add_Click({
+  $menu=[Windows.Controls.ContextMenu]::new()
+  $names=@('Otomatik','Codex','Claude','Gemini','Cursor','Antigravity')
+  for($i=0;$i -lt $names.Length;$i++){
+    $item=[Windows.Controls.MenuItem]::new()
+    $item.Tag=$i
+    $label=$names[$i]
+    if($i -and $script:snapshot){
+      $app=$script:snapshot.sources[$i-1]
+      $row=$script:snapshot.($app.source)
+      $label+='   ·   '
+      $label+=if($row.reported){$row.reported}elseif($app.detected){'Veri bekleniyor'}else{'Bulunamadı'}
+    }
+    $item.Header=$label
+    $item.IsChecked=$script:mode -eq $i
+    $item.Add_Click({$script:mode=[int]$this.Tag; Show-Reading})
+    [void]$menu.Items.Add($item)
+  }
+  $menu.PlacementTarget=$ui.source
+  $menu.Placement='Bottom'
+  $ui.source.ContextMenu=$menu
+  $menu.IsOpen=$true
+})
 $ui.handle.Add_MouseLeftButtonDown({if($_.LeftButton -eq 'Pressed'){$window.DragMove()}})
 $feed=[Diagnostics.Process]::new()
 $feed.StartInfo.FileName=(Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
@@ -66,8 +92,23 @@ try {
     if(!$script:read.Wait(15000)){throw 'Feed timeout'}
     $script:snapshot=$script:read.Result | ConvertFrom-Json
     Show-Reading
-    $window.Measure([Windows.Size]::new(334,500))
-    Write-Output ($ui.status.Text+' '+$window.DesiredSize)
+    $window.ShowActivated=$false
+    $window.Show()
+    $window.UpdateLayout()
+    $height=$window.ActualHeight
+    if(!$window.IsVisible -or $height -lt 110 -or $window.ActualWidth -lt 300){throw 'Invalid widget layout'}
+    $click=[Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)
+    $ui.compact.RaiseEvent($click)
+    $window.UpdateLayout()
+    if($ui.body.Visibility -ne 'Collapsed'){throw 'Compact mode failed'}
+    $ui.source.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    foreach($entry in $ui.source.ContextMenu.Items){
+      $entry.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.MenuItem]::ClickEvent))
+      if($script:mode -ne $entry.Tag){throw 'Source switch failed'}
+    }
+    $ui.source.ContextMenu.IsOpen=$false
+    Write-Output ("Widget {0} x {1} at {2},{3}. Source and compact mode OK." -f $window.ActualWidth,$height,$window.Left,$window.Top)
+    $window.Close()
     return
   }
   $timer.Add_Tick({
