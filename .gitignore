@@ -1,0 +1,9 @@
+node_modules/
+*.sqlite*
+*.jsonl
+*.log
+.env*
+modelwatch.json
+site/
+*.zip
+.DS_Store

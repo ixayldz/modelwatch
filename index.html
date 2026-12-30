@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ModelWatch · Yerel izleyici</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1017;color:#eef3fa;font:14px 'Segoe UI',sans-serif;--line:#26313e;--muted:#97a8bd;--green:#5ce1b4;--red:#ff847d;--blue:#92b4ec}
+main,nav{width:min(1160px,93%);margin:auto}header{border-bottom:1px solid var(--line);background:#101721}
+nav,.flex,.filters,summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{height:68px;font-size:19px;letter-spacing:-.6px}
+.space{margin-left:auto}small,p,footer,summary,th{color:var(--muted);font-size:13px;letter-spacing:0}p{line-height:1.6;margin:6px 0}
+h1{font-size:30px;letter-spacing:-1px;margin:0}h2{font-size:17px;margin:0}main{padding:32px 0}
+button,select,input{font:inherit;color:inherit;background:#151e2a;border:1px solid #344256;border-radius:8px;padding:9px 13px;cursor:pointer}button:hover,select:hover{border-color:var(--green)}input{cursor:text;width:180px}
+#export{background:var(--green);color:#08281f;font-weight:600;border:none}
+section,article,details,dialog{background:#111923;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 16px}
+article,details,.filters,#chart{padding:18px 20px}article b{display:block;font-size:31px;margin-top:7px;font-weight:600;font-variant-numeric:tabular-nums}
+.same{color:var(--green)}.diff{color:var(--red)}.unknown{color:var(--blue)}
+#bars{height:94px;display:flex;align-items:end;gap:4px;margin-top:18px;background:repeating-linear-gradient(to top,#26313e 0 1px,transparent 1px 31px)}
+#bars div{flex:1;min-height:2px;background:#344256;border-radius:3px 3px 0 0;overflow:hidden}i{display:block}i.same,i.diff,i.unknown{background:currentColor}
+#ticks{display:flex;justify-content:space-between;margin-top:8px;font:12px Consolas,monospace;color:var(--muted)}
+section,details{margin-bottom:16px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{padding:13px 18px;border-block-start:1px solid var(--line)}th{font-weight:500;background:#151f2c}td{font:13px Consolas,monospace}td:nth-child(2),td:last-child{font:14px 'Segoe UI',sans-serif}
+tr:hover td{background:#172231}td button{border:0;padding:5px 9px;background:#ffffff09;font-size:13px}summary{cursor:pointer}dialog{color:inherit;width:min(490px,95%);padding:24px;overflow:auto;overflow-wrap:anywhere}dialog::backdrop{background:#030810bb}#more{display:block;margin:14px auto}#more[hidden]{display:none}
+@media(max-width:760px){.grid{grid-template-columns:1fr 1fr;gap:8px}article,.filters,#chart{padding:13px}.filters h2{width:100%}nav small{font-size:11px}.filters input{width:100%}h1{font-size:25px}.flex .space{margin-left:0}}
+</style>
+<header><nav><svg width="33" height="33" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#5ce1b4"/><path d="M4 17H10L14 7L18 25L22 14L24 17H28" fill="none" stroke="#09251e" stroke-width="2.5" stroke-linejoin="round"/></svg><strong>ModelWatch</strong><small class="space" id="live">Taranıyor…</small></nav></header>
+<main>
+<div class="flex"><div><h1>Model etkinliği</h1><p>Tur ayarı ile kullanım kaydında görünen modelleri karşılaştır.</p></div>
+<select id="role" class="space" aria-label="Ajan"><option value="main">Ana ajan</option><option value="child">Alt ajanlar</option><option value="all">Tüm ajanlar</option></select>
+<select id="period" aria-label="Zaman"><option value="24">Son 24 saat</option><option value="1">Son 1 saat</option><option value="168">Son 7 gün</option></select>
+<button id="notify">Bildirim aç</button>
+<button id="export">JSON indir</button></div>
+<p id="storage"></p>
+<p id="notice" role="status"></p>
+<div class="grid" id="stats"></div>
+<section id="chart"><div class="flex"><h2>Kayıt yoğunluğu</h2><small id="coverage" class="space"></small></div><div id="bars"></div><div id="ticks"></div></section>
+<section><div class="filters"><h2>Kayıtlar</h2><small id="total"></small><input class="space" id="search" placeholder="Model ara…" aria-label="Model ara">
+<select id="source" aria-label="Uygulama"><option value="">Tüm uygulamalar</option><option>Codex</option><option>Claude</option></select>
+<select id="status" aria-label="Durum"><option value="">Tüm durumlar</option><option value="same">Eşleşti</option><option value="diff">Farklı</option><option value="unknown">Karşılaştırılamadı</option></select></div>
+<div style="overflow:auto"><table><thead><tr><th>Zaman</th><th>Uygulama</th><th>Tur ayarı</th><th>Kayıttaki model</th><th>Token</th><th>Durum / Ayrıntı</th></tr></thead><tbody id="list"></tbody></table></div>
+<button id="more" hidden>Daha fazla göster</button></section>
+<details><summary id="sources">Yerel kaynaklar</summary>
+<p>Her uygulama için en son değişen 16 JSONL dosyasının son 2 MiB’ı taranır. Daha eski kayıtlar ve pencere dışında kalan tur ayarları eksik olabilir. Kullanım kaydı olmayan Codex turları da listelenir. Claude mesajları mesaj kimliğine göre birleştirilir.</p>
+<p>Eşleşme yalnızca yerel alanların aynı olduğunu gösterir. Farklı adlar takma ad veya sürüm farkı olabilir. Bu veriler sunucuda hangi modelin çalıştığını kanıtlamaz.</p></details>
+<footer>Yalnızca bu bilgisayarda · 5 saniyede bir yenilenir · Durum düğmesiyle kayıt ayrıntılarını açabilirsin.</footer>
+</main>
+<dialog id="detail"><form method="dialog"><button style="float:right">Kapat</button></form><div id="info"></div></dialog>
+<script src="/app.js"></script></html>

@@ -1,0 +1,50 @@
+# ModelWatch
+
+[Website / Türkçe tanıtım](https://ixayldz.github.io/modelwatch/) · [Download ZIP](https://github.com/ixayldz/modelwatch/archive/refs/heads/main.zip) · [MIT](LICENSE)
+
+A small Windows desktop widget for inspecting the model names recorded by Codex and Claude Code. The optional dashboard runs on localhost. Both interfaces are currently in Turkish. No npm install, account, proxy or API key is required.
+
+## Windows
+
+Install [Node.js 24](https://nodejs.org/), extract the ZIP and double-click **ModelWatch.cmd**. The widget uses Windows PowerShell 5.1 and WPF. If local policy blocks downloaded scripts, use a reviewed Git checkout or the optional dashboard. The launcher does not change execution policy.
+
+- Drag the title to move the widget. Click **−** to collapse it, **+** to expand and **×** to stop its reader.
+- **Oto** shows the latest main-agent record. Click it to cycle through Codex, Claude and automatic mode.
+- The displayed time is the record timestamp. A previous session can remain visible while idle.
+- Run `powershell.exe -NoProfile -STA -File .\widget.ps1 -Check` in the project directory to diagnose startup.
+
+## Dashboard (optional)
+
+```sh
+git clone https://github.com/ixayldz/modelwatch.git
+cd modelwatch
+node server.mjs
+```
+
+Open http://127.0.0.1:4782/ for the chart, agent filters, per-record details and filtered JSON download. Use **Bildirim aç** for new main-agent differences while the page remains open. Desktop delivery depends on browser support and permission. Ctrl+C stops the server.
+
+## What the names mean
+
+| Display | Evidence |
+| --- | --- |
+| Eşleşti | Codex turn_context.model equals token_usage_record.model for the same turn ID. |
+| Farklı | The strings differ. Check aliases, version labels and fallback settings before inferring a routing change. |
+| Karşılaştırılamadı | At least one field is absent. Claude Code assistant messages provide message.model without an independent turn setting. |
+
+No client log proves which weights executed remotely. Token counts come from Codex usage.total_tokens or Claude input, output, cache creation and cache read counts. An unmatched Codex turn can remain pending. Claude message fragments sharing a message ID are collapsed. The widget excludes detected subagents.
+
+## Data boundaries
+
+Every five seconds the reader checks the latest 16 JSONL files per source under `$CODEX_HOME/sessions` (default `~/.codex/sessions`) and `~/.claude/projects`. It reads up to 2 MiB from each tail plus a small Codex header. Incomplete lines, changed formats, missing turn starts and unmarked subagents can affect coverage. The dashboard's time filters apply to the available sample.
+
+Raw lines are parsed in memory. The output contains model names, timestamps, usage, source and short hashed identifiers. It excludes prompts, responses and file paths. The widget starts a local child process and needs no HTTP server. The dashboard binds only to IPv4 loopback. Local processes can access it. Review exports before sharing.
+
+History is off by default. Run `node server.mjs --history` or `powershell.exe -NoProfile -STA -File .\widget.ps1 -History` to retain observed usage records in `~/.modelwatch.sqlite` using Node's built-in SQLite. The reader prunes records older than seven days while active and displays the latest 20,000. Stop readers and remove that file to clear retained data. No historical backfill is guaranteed.
+
+## Development
+
+Run `node --test monitor.test.mjs` with Node.js 24. The static bilingual website lives in `docs/`. Contributions are welcome. Include a synthetic fixture for parser changes and keep real logs, private paths and credentials out of issues and pull requests.
+
+## Türkçe
+
+Node.js 24 kurulu bir Windows bilgisayarda arşivi çıkarıp **ModelWatch.cmd** dosyasını aç. Sağ üstteki göstergeyi başlığından sürükleyebilirsin. **Oto** ile kaynak seçebilir, **−** ile küçültebilirsin. Ayrıntılı görünüm için proje klasöründe `node server.mjs` çalıştır. Model adlarının eşleşmesi sunucuda çalışan modeli doğrulamaz. Geçmiş kaydı varsayılan olarak kapalıdır.

@@ -1,0 +1,30 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="ModelWatch" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" Width="334" SizeToContent="Height" FontFamily="Segoe UI" Foreground="#EFF8F5" UseLayoutRounding="True">
+<Window.Resources>
+<Style TargetType="Button">
+<Setter Property="Foreground" Value="#B4C9C5"/><Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="7,3"/><Setter Property="Cursor" Value="Hand"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Name="face" CornerRadius="5" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="face" Property="Background" Value="#384C49"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style></Window.Resources>
+<Border Margin="9" CornerRadius="16" BorderThickness="1" BorderBrush="#39524F" Background="#FB112221" Padding="15,10,12,12">
+<Border.Effect><DropShadowEffect Direction="270" ShadowDepth="2" BlurRadius="13" Opacity=".28"/></Border.Effect>
+<StackPanel>
+<Grid Name="handle" Background="Transparent">
+<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+<Path Data="M0,10 L5,10 8,2 12,17 15,9 20,9" Stroke="#6BEABA" StrokeThickness="2" StrokeLineJoin="Round"/>
+<TextBlock Margin="8,0,0,0" FontSize="14" FontWeight="SemiBold" Text="ModelWatch"/>
+</StackPanel>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+<Button Name="source" Content="Oto" Background="#243936" ToolTip="Otomatik / Codex / Claude"/>
+<Button Name="compact" Content="−" FontSize="15" Width="30" ToolTip="Daralt / Genişlet"/>
+<Button Name="quit" Content="×" FontSize="15" Width="28" ToolTip="Kapat"/>
+</StackPanel></Grid>
+<Grid Margin="0,9,0,0">
+<Ellipse Name="light" Fill="#B3C8FD" Width="8" Height="8" HorizontalAlignment="Left"/>
+<TextBlock Name="model" Margin="16,0,0,0" FontSize="18" FontWeight="SemiBold" Text="Kayıtlar okunuyor" TextTrimming="CharacterEllipsis"/>
+</Grid>
+<TextBlock Name="status" Margin="16,2,0,0" Foreground="#B3C8FD" FontSize="13" TextWrapping="Wrap"/>
+<StackPanel Name="body">
+<Border BorderBrush="#2E4441" BorderThickness="0,1,0,0" Margin="0,11,0,0" Padding="0,9,0,0">
+<Grid><TextBlock Foreground="#A7BFBA" Text="Tur ayarı"/><TextBlock Name="expected" Margin="80,0,0,0" TextAlignment="Right" TextTrimming="CharacterEllipsis" Text="—"/></Grid></Border>
+<Grid Margin="0,5,0,0"><TextBlock Foreground="#A7BFBA" Name="origin" Text="Ana ajan"/><TextBlock Name="time" Foreground="#A7BFBA" HorizontalAlignment="Right" Text="—"/></Grid>
+</StackPanel></StackPanel></Border></Window>

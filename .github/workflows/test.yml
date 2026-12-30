@@ -1,0 +1,16 @@
+name: ModelWatch tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test monitor.test.mjs
+      - run: node --check docs/site.js
+      - run: node --check app.js
+      - run: powershell.exe -NoProfile -STA -File .\widget.ps1 -Check
